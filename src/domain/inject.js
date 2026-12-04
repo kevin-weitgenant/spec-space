@@ -40,11 +40,13 @@ function injectScripts(html, opts = {}) {
   // dev clients read window.DOCS_BASE to prefix their /__... API calls.
   // MUST come before lib.js: lib.js snapshots window.DOCS_BASE into
   // BASE/BASE_N at load time (reload.js filters SSE events by BASE_N).
-  if (!staticMode && base) tags.push(`<script>window.DOCS_BASE=${JSON.stringify(base + "/")}</script>`);
+  // data-injected like every other tag: the editor strips them on save. (It
+  // used to lack it, so each save baked one more copy into the file.)
+  if (!staticMode && base) tags.push(`<script data-injected>window.DOCS_BASE=${JSON.stringify(base + "/")}</script>`);
   // the identity lib comes first — every other client consumes window.docsLib
   // (data-injected, so the editor strips it on save like all the rest)
   tags.push(`<script src="${base}/__docs__/lib.js" data-injected></script>`);
-  if (staticMode) tags.push(`<script>window.DOCS_EXPORT=true</script>`);
+  if (staticMode) tags.push(`<script data-injected>window.DOCS_EXPORT=true</script>`);
   else tags.push(`<script src="${base}/__docs__/reload.js" data-injected></script>`);
   // desktop-shell bridge: Ctrl/middle-click → new tab in the Tauri host.
   // No-op in a normal browser (nobody listens for the messages).
@@ -62,6 +64,9 @@ function injectScripts(html, opts = {}) {
   }
   else if (!staticMode) {
     tags.push(`<script src="${base}/__docs__/edit.js" data-injected defer></script>`);
+    // back to the same scroll position / slide after a reload (save, file
+    // watcher, F5) — see client/restore.js
+    tags.push(`<script src="${base}/__docs__/restore.js" data-injected defer></script>`);
     // pure diff core first — changes.js consumes window.DIFF; same defer flag,
     // diff.js immediately before changes.js so the order of execution holds
     tags.push(`<script src="${base}/__docs__/diff.js" data-injected defer></script>`);

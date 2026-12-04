@@ -18,6 +18,18 @@
 header #dl-toggle{margin-right:8px}
 #dl-toggle.dl-floating{position:fixed;top:10px;left:10px;z-index:200;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 aside.dl-collapsed{display:none!important}
+/* sidebar resize splitter — zero-width flex item over the aside's right
+   border; the ::before is the 9px grab area, the ::after the blue line */
+.dl-split{flex:0 0 0;width:0;position:relative;z-index:5;align-self:stretch}
+.dl-split[hidden]{display:none}
+.dl-split::before{content:"";position:absolute;top:0;bottom:0;left:-5px;width:9px;cursor:col-resize}
+.dl-split::after{content:"";position:absolute;top:0;bottom:0;left:-2px;width:3px;background:transparent;transition:background .15s .1s;pointer-events:none}
+.dl-split:hover::after,.dl-split.drag::after,.dl-split:focus-visible::after{background:#1f6feb}
+.dl-split:focus{outline:none}
+.dl-split-tip{position:absolute;top:50%;left:10px;transform:translateY(-50%);background:#1f2329;color:#fff;font:600 12px/1 -apple-system,"Segoe UI",sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
+.dl-split.drag .dl-split-tip{opacity:1}
+body.dl-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
+body.dl-resizing iframe{pointer-events:none}
 #docList li{position:relative}
 /* kebab button (revealed on hover, like the old delete button) */
 .dl-act{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:none;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:none;background:transparent;border-radius:5px;cursor:pointer;color:#9aa4b2;font-size:15px;font-weight:700;line-height:1}

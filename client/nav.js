@@ -213,6 +213,95 @@
   });
   setSidebar(startHidden);
 
+  // ── sidebar resize: a splitter on the sidebar's right edge ───────────────
+  // Drag to resize (width remembered in localStorage), double-click resets,
+  // dragging below SNAP collapses the sidebar (the ☰ toggle reopens it at the
+  // previous width), ←/→ when focused. Only when the sidebar sits in a flex
+  // row (the built-in shell does; a custom shell laid out otherwise keeps its
+  // own sizing) and never on narrow screens (the shell's mobile layout wins).
+  (function () {
+    var aside = DN.navAside;
+    var row = aside && aside.parentElement;
+    if (!row || !/flex/.test(getComputedStyle(row).display) || /column/.test(getComputedStyle(row).flexDirection)) return;
+    var KEY = "docs-in-html:sidebar-width";
+    var DEF = 260, MIN = 180, SNAP = 120, NARROW = 760;
+    var split = document.createElement("div");
+    split.className = "dl-split";
+    split.tabIndex = 0;
+    split.setAttribute("role", "separator");
+    split.setAttribute("aria-orientation", "vertical");
+    split.setAttribute("aria-label", "Resize sidebar");
+    split.title = "Drag to resize · double-click: default width";
+    var tip = document.createElement("span");
+    tip.className = "dl-split-tip";
+    split.appendChild(tip);
+    aside.parentNode.insertBefore(split, aside.nextSibling);
+
+    var width = +(localStorage.getItem(KEY) || 0) || null; // null = the shell's own default
+    function narrow() { return window.innerWidth <= NARROW; }
+    function clamp(w) { return Math.min(Math.max(MIN, Math.round(window.innerWidth * 0.6)), Math.max(MIN, Math.round(w))); }
+    function apply() {
+      var w = width && !narrow() ? clamp(width) : null;
+      aside.style.flexBasis = w ? w + "px" : "";
+      aside.style.width = w ? w + "px" : "";
+      split.setAttribute("aria-valuenow", String(Math.round(aside.getBoundingClientRect().width)));
+    }
+    function sync() { split.hidden = narrow() || aside.classList.contains("dl-collapsed"); }
+    function setWidth(w, persist) {
+      width = clamp(w);
+      apply();
+      tip.textContent = width + "px";
+      if (persist) try { localStorage.setItem(KEY, String(width)); } catch (e) {}
+    }
+    apply(); sync();
+    // the ☰ toggle flips .dl-collapsed — follow it
+    new MutationObserver(sync).observe(aside, { attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("resize", function () { apply(); sync(); });
+
+    var startX = 0, startW = 0, collapse = false, dragging = false;
+    split.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try { split.setPointerCapture(e.pointerId); } catch (err) {}
+      dragging = true; collapse = false;
+      startX = e.clientX; startW = aside.getBoundingClientRect().width;
+      tip.textContent = Math.round(startW) + "px";
+      split.classList.add("drag");
+      document.body.classList.add("dl-resizing"); // iframe stops eating the pointer
+    });
+    split.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      var w = startW + (e.clientX - startX);
+      collapse = w < SNAP;
+      aside.style.opacity = collapse ? ".4" : "";
+      if (collapse) tip.textContent = "release to hide";
+      else setWidth(w, false);
+    });
+    function end() {
+      if (!dragging) return;
+      dragging = false;
+      split.classList.remove("drag");
+      document.body.classList.remove("dl-resizing");
+      aside.style.opacity = "";
+      if (collapse) { setWidth(startW, false); setSidebar(true); }
+      else setWidth(aside.getBoundingClientRect().width, true);
+    }
+    split.addEventListener("pointerup", end);
+    split.addEventListener("pointercancel", end);
+    split.addEventListener("lostpointercapture", end);
+    split.addEventListener("dblclick", function () {
+      width = null;
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      aside.style.flexBasis = aside.style.width = "";
+      setWidth(DEF, true);
+    });
+    split.addEventListener("keydown", function (e) {
+      var step = e.shiftKey ? 40 : 10, w = aside.getBoundingClientRect().width;
+      if (e.key === "ArrowLeft") { e.preventDefault(); setWidth(w - step, true); }
+      if (e.key === "ArrowRight") { e.preventDefault(); setWidth(w + step, true); }
+    });
+  })();
+
   // ── editable header title (#dl-title) — double-click to rename; saved to
   // _config.json via POST /__title__ (the file change refreshes the manifest,
   // which re-syncs the span and the tab title). Custom shells without the

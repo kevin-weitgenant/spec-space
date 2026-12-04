@@ -30,13 +30,21 @@
   var KEY = "docs-in-html:snap:" + BASE + ":" + me;
 
   // ── collect the doc's blocks (before we add any UI of our own) ──
+  // a block's text WITHOUT the editor's text boxes laid over it (they are
+  // annotations, not the doc's text — adding one is not "an edit")
+  function textOf(el) {
+    if (!el.querySelector("[data-ss-note]")) return el.textContent || "";
+    var c = el.cloneNode(true);
+    c.querySelectorAll("[data-ss-note]").forEach(function (n) { n.remove(); });
+    return c.textContent || "";
+  }
   function collectBlocks() {
     var els = document.body.querySelectorAll("h1,h2,h3,h4,p,pre,li,blockquote");
     var out = [];
     for (var i = 0; i < els.length && out.length < 2000; i++) {
       var el = els[i];
-      if (el.closest("[data-injected],.dih-ui")) continue; // our own dev scripts/UI
-      var t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (el.closest("[data-injected],.dih-ui,[data-ss-note]")) continue; // our own dev scripts/UI, editor text boxes
+      var t = textOf(el).replace(/\s+/g, " ").trim();
       if (!t) continue;
       out.push({ el: el, text: t.slice(0, 1000) });
     }
@@ -173,7 +181,9 @@
       var chip = document.createElement("span");
       chip.className = "dih-chip";
       chip.textContent = mk.kind === "new" ? "novo" : "editado";
-      if (mk.kind === "edit") {
+      // a block holding editor annotations (strokes, text boxes, highlights)
+      // keeps its real HTML: the word diff would hide them until dismissed
+      if (mk.kind === "edit" && !el.querySelector("svg.ss-ink,[data-ss-note],mark[data-ss-hl]")) {
         var w = DIFF && DIFF.wordDiff(mk.old, blocks[mk.b].text);
         if (w) {
           var html = "";

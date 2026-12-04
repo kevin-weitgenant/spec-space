@@ -23,13 +23,13 @@ step, no dependencies — just simple JavaScript and HTML.
 
 ## Features
 
-1. **Auto sidebar tree** — generated from your folder structure, collapsible with collapse memory, Unicode-friendly
+1. **Auto sidebar tree** — generated from your folder structure, collapsible with collapse memory, Unicode-friendly, resizable (drag its edge; double-click resets)
 2. **Multi-project manager** — one process, one URL, every spec folder you own, at `http://localhost:4400/<slug>/`
 3. **Serving = registering** — any `spec-space <dir>` adds the folder to the manager's registry automatically
-4. **Live reload** — edit a doc, only that one reloads (sidebar state preserved)
+4. **Live reload** — edit a doc, only that one reloads (sidebar state preserved), and it comes back at the same scroll position — or the same slide, for JS slide decks
 5. **Change highlights** — new content since your last visit is tinted green, edited paragraphs show a word-diff, a minimap marks changed regions, and the browser tab gets a dot
 6. **Pan/zoom/lightbox for diagrams** — Mermaid blocks and inline SVGs, with full-screen mode
-7. **Inline WYSIWYG editing** — click any text, type, `Ctrl+S` saves the file in place
+7. **Inline WYSIWYG editing + annotations** — click any text and type; or highlight, draw with a pen, erase, and lay text boxes (any font and size) over the page. `Ctrl+S` saves the file in place, writing only your changes — a doc's runtime state (current slide, animations) never gets baked in
 8. **URL sync** — the address bar always shows the current doc; back/forward and deep links work
 9. **Static export** — freeze everything to plain files for Surge, Netlify, GitHub Pages…
 10. **Zero dependencies, zero build** — plain JavaScript and HTML all the way down
